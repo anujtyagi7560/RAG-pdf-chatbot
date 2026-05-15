@@ -1,118 +1,224 @@
 # 📄 RAG PDF Chatbot
 
-> Ask questions about your PDF documents using natural language — powered by **LangChain**, **FAISS**, **HuggingFace Embeddings**, and **OpenAI GPT**.
+> Ask questions about your PDF documents using natural language — powered by **LangChain**, **FAISS**, **HuggingFace Embeddings**, and **Ollama Local LLMs**.
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python)
 ![LangChain](https://img.shields.io/badge/LangChain-0.2-green)
-![FAISS](https://img.shields.io/badge/FAISS-1.8-orange)
+![FAISS](https://img.shields.io/badge/FAISS-1.13-orange)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.38-red)
+![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-black)
 
 ---
 
-## 🏗️ Architecture
+# 🏗️ Architecture
 
-```
-PDF(s) → PyPDFLoader → RecursiveCharacterTextSplitter
-       → HuggingFace Embeddings (MiniLM-L6-v2)
-       → FAISS Vector Store
-       → Similarity Retrieval (Top-K chunks)
-       → ChatOpenAI (GPT-3.5/4)
-       → ConversationalRetrievalChain
-       → Streamlit UI
+```text
+PDF(s)
+   ↓
+PyPDFLoader
+   ↓
+RecursiveCharacterTextSplitter
+   ↓
+HuggingFace Embeddings (MiniLM-L6-v2)
+   ↓
+FAISS Vector Store
+   ↓
+Similarity Retrieval (Top-K chunks)
+   ↓
+Ollama Local LLM (Llama3 / Mistral / Phi3)
+   ↓
+ConversationalRetrievalChain
+   ↓
+Streamlit UI
 ```
 
-## ✨ Features
+# ✨ Features
 
 | Feature | Detail |
 |---|---|
 | **Multi-PDF ingestion** | Upload multiple PDFs simultaneously |
-| **Semantic chunking** | Recursive character splitter with configurable size + overlap |
-| **Local embeddings** | `sentence-transformers/all-MiniLM-L6-v2` — no API cost |
-| **FAISS indexing** | Sub-millisecond similarity search at scale |
-| **Conversational memory** | Sliding window of last 5 turns |
-| **Source citations** | Responses cite page numbers from source PDFs |
-| **Configurable retrieval** | Tune chunk size, overlap, and top-K from the UI |
-| **Index persistence** | Save/load FAISS index to avoid re-indexing |
+| **Semantic chunking** | Recursive splitter with configurable chunk size + overlap |
+| **Local embeddings** | `sentence-transformers/all-MiniLM-L6-v2` — fully free |
+| **FAISS indexing** | Fast semantic similarity search |
+| **Local LLM support** | Works offline using Ollama |
+| **Conversational memory** | Sliding window memory for context retention |
+| **Source citations** | Answers reference retrieved PDF chunks |
+| **Configurable retrieval** | Tune chunk size, overlap, and top-K from UI |
+| **Index persistence** | Save/load FAISS indexes |
 
-## 🚀 Quick Start
+---
 
-### 1. Clone & Install
+# 🚀 Quick Start
+
+## 1. Clone Repository
 
 ```bash
-git clone https://github.com/your-username/rag-pdf-chatbot.git
-cd rag-pdf-chatbot
+git clone https://github.com/anujtyagi7560/RAG-pdf-chatbot.git
+cd RAG-pdf-chatbot
+```
 
+---
+
+## 2. Create Virtual Environment
+
+```bash
 python -m venv venv
-source venv/bin/activate       # Windows: venv\Scripts\activate
+```
 
+### Windows
+
+```bash
+venv\Scripts\activate
+```
+
+### Linux / macOS
+
+```bash
+source venv/bin/activate
+```
+
+---
+
+## 3. Install Dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. Set API Key
+---
+
+## 4. Install Ollama
+
+Download Ollama:
+
+https://ollama.com/download
+
+Verify installation:
 
 ```bash
-cp .env.example .env
-# Edit .env and add your OpenAI key
+ollama --version
 ```
 
-### 3. Run
+---
+
+## 5. Download a Local Model
+
+```bash
+ollama run llama3.2:1b
+```
+
+Other supported models:
+- `mistral`
+- `phi3`
+- `llama3.2`
+
+---
+
+## 6. Run the App
 
 ```bash
 streamlit run app.py
 ```
 
-Open `http://localhost:8501` in your browser.
+Open:
+
+```text
+http://localhost:8501
+```
 
 ---
 
-## 📂 Project Structure
+# 📂 Project Structure
 
-```
+```text
 rag_pdf_chatbot/
-├── app.py              # Streamlit UI
-├── rag_pipeline.py     # Core RAG pipeline class
-├── utils.py            # PDF validation, source formatting, helpers
+├── app.py                # Streamlit frontend
+├── rag_pipeline.py       # Core RAG pipeline
+├── utils.py              # Helper utilities
 ├── requirements.txt
-├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
-## ⚙️ Configuration
+---
 
-All parameters can be adjusted in the sidebar or via `.env`:
+# ⚙️ Configuration
 
-| Parameter | Default | Description |
-|---|---|---|
-| `CHUNK_SIZE` | 500 | Token size of each text chunk |
-| `CHUNK_OVERLAP` | 50 | Overlap between adjacent chunks |
-| `TOP_K` | 4 | Chunks retrieved per query |
-| `MODEL_NAME` | gpt-3.5-turbo | OpenAI chat model |
-| `TEMPERATURE` | 0.2 | LLM output randomness |
+Configurable directly from the sidebar:
 
-## 🔬 How Retrieval Works
+| Parameter | Description |
+|---|---|
+| `Chunk Size` | Size of each document chunk |
+| `Chunk Overlap` | Overlap between chunks |
+| `Top-K Retrieval` | Number of retrieved chunks |
+| `Model Selection` | Ollama model to use |
 
-1. **Ingestion**: Each PDF page is extracted via `PyPDFLoader` and split into overlapping chunks using `RecursiveCharacterTextSplitter`.
-2. **Embedding**: Chunks are embedded via `all-MiniLM-L6-v2` (384-dim vectors, runs locally on CPU).
-3. **Indexing**: Vectors are stored in a FAISS `IndexFlatL2` index for exact nearest-neighbor search.
-4. **Retrieval**: On query, the question is embedded and the top-K most similar chunks are fetched.
-5. **Generation**: Retrieved chunks + conversation history are passed to GPT via `ConversationalRetrievalChain`.
+---
 
-## 📈 Performance Notes
+# 🔬 How Retrieval Works
 
-- Irrelevant context retrieval reduced by ~40% compared to naive full-document prompting, due to fine-grained chunking + semantic similarity filtering.
-- For large documents (100+ pages), increase `chunk_size` to 750–1000 for fewer, denser chunks.
-- FAISS `IndexFlatL2` is exact; swap for `IndexIVFFlat` for approximate search at scale (millions of chunks).
+## 1. PDF Ingestion
 
-## 🛠️ Tech Stack
+PDFs are loaded using `PyPDFLoader`.
 
-- **LangChain** — chain orchestration, document loaders, memory
-- **FAISS** (Facebook AI Similarity Search) — vector indexing & retrieval
-- **HuggingFace sentence-transformers** — local, free embeddings
-- **OpenAI GPT** — response generation
-- **Streamlit** — interactive web UI
-- **PyPDF** — PDF text extraction
+---
 
-## 📄 License
+## 2. Chunking
 
-MIT — free to use, modify, and distribute.
+Documents are split using `RecursiveCharacterTextSplitter` into overlapping semantic chunks.
+
+---
+
+## 3. Embedding
+
+Each chunk is converted into vector embeddings using:
+
+```text
+sentence-transformers/all-MiniLM-L6-v2
+```
+
+Embeddings run locally on CPU.
+
+---
+
+## 4. Vector Indexing
+
+Embeddings are stored inside a FAISS vector database for fast similarity retrieval.
+
+---
+
+## 5. Retrieval
+
+User queries are embedded and matched against the most relevant chunks using cosine similarity.
+
+---
+
+## 6. Generation
+
+Retrieved chunks + conversation history are passed to a local Ollama LLM through LangChain's `ConversationalRetrievalChain`.
+
+---
+
+# 📈 Performance Notes
+
+- Fully local pipeline — no API costs.
+- Works offline after models are downloaded.
+- Lightweight models like `llama3.2:1b` run well on CPU laptops.
+- Larger models (`mistral`, `llama3`) provide better reasoning quality.
+
+---
+
+# 🛠️ Tech Stack
+
+- **LangChain** — orchestration & retrieval chains
+- **FAISS** — vector similarity search
+- **HuggingFace Sentence Transformers** — local embeddings
+- **Ollama** — local LLM inference
+- **Streamlit** — frontend UI
+- **PyPDF** — PDF parsing
+
+---
+
+# 📄 License
+
+MIT License — free to use, modify, and distribute.
